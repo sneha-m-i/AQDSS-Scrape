@@ -2,7 +2,7 @@
 Scraper for the AIRWISE-Delhi Analysis page, IITM Pune.
 https://ews.tropmet.res.in/analysis.php
 
-Two datasets, run separately:
+Three datasets, run separately:
 
   hourly  Hourly PM2.5 and PM10 from the "Hourly verification" tab:
           Observation, IITM_WRF_CHEM_2km and IITM_WRF_CHEM_10km.
@@ -10,13 +10,19 @@ Two datasets, run separately:
           Scheduled monthly. The page holds a rolling window of about two
           months, so a monthly run leaves no gaps.
 
+  aqi     Hourly AQI from the "AQI" tab, read from the same `payload` object:
+          AQI for PM2.5 and for PM10 (Observed, IITM_WRF_CHEM_2km,
+          IITM_WRF_CHEM_10km, SAFAR/SAMEER) and the Combined Delhi AQI
+          (SAFAR/SAMEER). Scheduled monthly with the hourly PM data.
+
   rtsa    Real-time Source Apportionment of PM2.5 (RTSA) from the "SA" tab.
           Read from https://ews.tropmet.res.in/analysis.php?rtsa_json=1
           Scheduled daily. Every run reads every date the feed offers, so the
           first run saved all available dates.
 
 Update rules
-  hourly  Only hours up to the run time (compared in UTC, since the site does
+  hourly, aqi
+          Only hours up to the run time (compared in UTC, since the site does
           not state a time zone) are saved; later hours are model forecasts
           and are picked up as they pass. A value that is new fills an empty
           cell. A value that differs from the saved one replaces it and the old
@@ -29,6 +35,7 @@ Update rules
 
 Only the Python standard library is used.
 Usage:  python analysis_scraper.py hourly
+        python analysis_scraper.py aqi
         python analysis_scraper.py rtsa
 """
 
@@ -47,7 +54,6 @@ ANALYSIS_URL = "https://ews.tropmet.res.in/analysis.php"
 RTSA_URL = ANALYSIS_URL + "?rtsa_json=1"
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "analysis")
 
-HOURLY_FILE = "hourly_pm.csv"
 RTSA_FILE = "rtsa_source_share.csv"
 RTSA_SUB_FILE = "rtsa_secondary_inorganic.csv"
 
@@ -62,12 +68,41 @@ def log_file(dataset):
 
 RAW_DIR = "raw"
 
-SERIES = {"Observation": "observation",
-          "IITM_WRF_CHEM_2km": "wrf_chem_2km",
-          "IITM_WRF_CHEM_10km": "wrf_chem_10km"}
-POLLUTANTS = {"pm25": "pm25", "pm10": "pm10"}
-VALUE_COLS = [f"{p}_{s}" for p in POLLUTANTS.values() for s in SERIES.values()]
-HOURLY_COLS = ["datetime"] + VALUE_COLS + ["first_scraped_at", "updated_at"]
+# Hourly tables read from the page's `payload` object.
+# Each spec lists (chart key in payload.charts, series label on the site, CSV column).
+PM_SPEC = {
+    "dataset": "hourly_pm", "file": "hourly_pm.csv",
+    "series": [(chart, label, f"{pol}_{col}")
+               for chart, pol in (("pm25", "pm25"), ("pm10", "pm10"))
+               for label, col in (("Observation", "observation"),
+                                  ("IITM_WRF_CHEM_2km", "wrf_chem_2km"),
+                                  ("IITM_WRF_CHEM_10km", "wrf_chem_10km"))],
+}
+AQI_SPEC = {
+    "dataset": "hourly_aqi", "file": "hourly_aqi.csv",
+    "series": [(chart, label, f"aqi_{pol}_{col}")
+               for chart, pol in (("aqi25", "pm25"), ("aqi10", "pm10"))
+               for label, col in (("Observed AQI", "observed"),
+                                  ("IITM_WRF_CHEM_2km", "wrf_chem_2km"),
+                                  ("IITM_WRF_CHEM_10km", "wrf_chem_10km"),
+                                  ("SAFAR/SAMEER AQI", "safar_sameer"))]
+              + [("aqiCombined", "SAFAR/SAMEER AQI", "aqi_combined_safar_sameer")],
+}
+
+
+def value_cols(spec):
+    return [c for _, _, c in spec["series"]]
+
+
+def table_cols(spec):
+    return ["datetime"] + value_cols(spec) + ["first_scraped_at", "updated_at"]
+
+
+HOURLY_FILE = PM_SPEC["file"]
+AQI_FILE = AQI_SPEC["file"]
+VALUE_COLS = value_cols(PM_SPEC)
+HOURLY_COLS = table_cols(PM_SPEC)
+AQI_COLS = table_cols(AQI_SPEC)
 RTSA_COLS = ["date", "source_name", "share_pct", "sd_pct", "day_total_as_reported",
              "first_scraped_at", "updated_at"]
 RTSA_SUB_COLS = ["date", "component", "share_pct", "sd_pct", "first_scraped_at", "updated_at"]
@@ -98,7 +133,7 @@ def save_raw(data_dir, prefix, now, text, ext):
 
 
 # =================================================================== hourly
-def parse_hourly(html):
+def parse_hourly(html, spec=PM_SPEC):
     m = re.search(r"\b(?:const|let|var)\s+payload\s*=\s*", html)
     if not m:
         raise ScrapeError("Hourly data object `payload` not found (page layout may have changed)")
@@ -118,29 +153,26 @@ def parse_hourly(html):
             raise ScrapeError(f"Unexpected time label: {l!r}")
 
     cols = {}
-    for key, pol in POLLUTANTS.items():
+    for key, label, col in spec["series"]:
         if key not in charts:
             raise ScrapeError(f"Chart '{key}' missing from hourly data")
         found = {ds.get("label"): ds.get("data") for ds in charts[key]}
-        for label, series in SERIES.items():
-            data = found.get(label)
-            if data is None:
-                raise ScrapeError(f"Series '{label}' missing from chart '{key}'")
-            if len(data) != len(labels):
-                raise ScrapeError(f"Chart '{key}' series '{label}' has {len(data)} values "
-                                  f"for {len(labels)} hours")
-            cols[f"{pol}_{series}"] = data
+        data = found.get(label)
+        if data is None:
+            raise ScrapeError(f"Series '{label}' missing from chart '{key}'")
+        if len(data) != len(labels):
+            raise ScrapeError(f"Chart '{key}' series '{label}' has {len(data)} values "
+                              f"for {len(labels)} hours")
+        cols[col] = data
     if all(v is None for c in cols.values() for v in c):
         raise ScrapeError("Hourly data has no values at all")
 
-    hours = []
-    for i, t in enumerate(times):
-        hours.append((t, {c: cols[c][i] for c in VALUE_COLS}))
-    return hours
+    names = value_cols(spec)
+    return [(t, {c: cols[c][i] for c in names}) for i, t in enumerate(times)]
 
 
-def update_hourly(data_dir, hours, cutoff, stamp):
-    path = os.path.join(data_dir, HOURLY_FILE)
+def update_hourly(data_dir, hours, cutoff, stamp, spec=PM_SPEC):
+    path = os.path.join(data_dir, spec["file"])
     rows = {r["datetime"]: r for r in read_csv(path)}
     added = filled = revised = 0
     revisions = []
@@ -165,7 +197,7 @@ def update_hourly(data_dir, hours, cutoff, stamp):
                 filled += 1
                 touched = True
             elif not same(row[c], new):
-                revisions.append({"detected_at": stamp, "dataset": "hourly_pm", "key": key,
+                revisions.append({"detected_at": stamp, "dataset": spec["dataset"], "key": key,
                                   "field": c, "old_value": row[c], "new_value": new})
                 row[c] = new
                 revised += 1
@@ -173,7 +205,7 @@ def update_hourly(data_dir, hours, cutoff, stamp):
         if touched:
             row["updated_at"] = stamp
     if added or filled or revised or not os.path.exists(path):
-        write_csv(path, HOURLY_COLS, [rows[k] for k in sorted(rows)])
+        write_csv(path, table_cols(spec), [rows[k] for k in sorted(rows)])
     latest = max(rows) if rows else ""
     return {"rows_added": added, "values_filled": filled, "values_revised": revised,
             "rows_removed": 0, "latest_key": latest}, revisions
@@ -278,11 +310,13 @@ def run(dataset, data_dir=DATA_DIR, text=None, now=None):
     log = {c: "" for c in LOG_COLS}
     log.update({"run_at": stamp, "dataset": dataset})
     try:
-        if dataset == "hourly":
+        if dataset in ("hourly", "aqi"):
+            spec = PM_SPEC if dataset == "hourly" else AQI_SPEC
             text = text if text is not None else fetch_html(ANALYSIS_URL)
             cutoff = now.astimezone(timezone.utc).replace(tzinfo=None)
-            counts, revisions = update_hourly(data_dir, parse_hourly(text), cutoff, stamp)
-            raw_prefix, raw_ext = "hourly_page", "html"
+            counts, revisions = update_hourly(data_dir, parse_hourly(text, spec), cutoff,
+                                              stamp, spec)
+            raw_prefix, raw_ext = f"{dataset}_page", "html"
         elif dataset == "rtsa":
             text = text if text is not None else fetch_html(RTSA_URL)
             counts, revisions = update_rtsa(data_dir, parse_rtsa(text), stamp)
@@ -309,7 +343,7 @@ def run(dataset, data_dir=DATA_DIR, text=None, now=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("dataset", choices=["hourly", "rtsa"])
+    ap.add_argument("dataset", choices=["hourly", "aqi", "rtsa"])
     ap.add_argument("--data-dir", default=DATA_DIR)
     ap.add_argument("--input-file", help="parse a saved page or feed instead of downloading (testing)")
     ap.add_argument("--now", help="pretend run time in IST, e.g. '2026-12-12 09:00' (testing)")

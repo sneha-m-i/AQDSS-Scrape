@@ -205,3 +205,66 @@ class Rtsa(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+AQI_PAGE = open(os.path.join(HERE, "fixture_analysis_aqi_2026-12-11.html"), encoding="utf-8").read()
+
+
+class HourlyAqi(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_columns(self):
+        self.assertEqual(A.AQI_COLS, [
+            "datetime",
+            "aqi_pm25_observed", "aqi_pm25_wrf_chem_2km", "aqi_pm25_wrf_chem_10km", "aqi_pm25_safar_sameer",
+            "aqi_pm10_observed", "aqi_pm10_wrf_chem_2km", "aqi_pm10_wrf_chem_10km", "aqi_pm10_safar_sameer",
+            "aqi_combined_safar_sameer", "first_scraped_at", "updated_at"])
+
+    def test_parse_values(self):
+        hours = dict(A.parse_hourly(AQI_PAGE, A.AQI_SPEC))
+        h = hours[datetime(2026, 12, 7, 11)]
+        self.assertEqual(h["aqi_combined_safar_sameer"], 232.40678)   # site: 232.4 at 07 Dec 11:00
+        self.assertEqual(h["aqi_pm25_safar_sameer"], 236.19298)
+        self.assertEqual(h["aqi_pm10_safar_sameer"], 166.7193)
+        h = hours[datetime(2026, 12, 10, 20)]
+        self.assertEqual(h["aqi_pm25_observed"], 305.90258)           # site: 305.9 at 10 Dec 20:00
+        self.assertEqual(h["aqi_pm10_observed"], 195.7617)            # site: 195.8 at 10 Dec 20:00
+
+    def test_first_run(self):
+        # 15:00 IST = 09:30 UTC: 10:00 and 14 Dec are left out
+        self.assertTrue(A.run("aqi", self.d, AQI_PAGE, at("2026-12-11 15:00")))
+        r = rows(self.d, A.AQI_FILE)
+        self.assertEqual(len(r), 8)
+        self.assertEqual(r[-1]["datetime"], "2026-12-11 09:00")
+        self.assertEqual(r[0]["aqi_pm25_observed"], "")
+        self.assertEqual(r[0]["aqi_pm25_wrf_chem_2km"], "165.934")
+        self.assertEqual(list(r[0].keys()), A.AQI_COLS)
+        self.assertEqual(rows(self.d, A.log_file("aqi"))[-1]["rows_added"], "8")
+        # the PM table is not touched by the AQI run
+        self.assertEqual(rows(self.d, A.HOURLY_FILE), [])
+
+    def test_late_value_fills_and_change_is_logged(self):
+        A.run("aqi", self.d, AQI_PAGE, at("2026-12-11 15:00"))
+        obj, _, _ = payload_of(AQI_PAGE)
+        obj = copy.deepcopy(obj)
+        series(obj, "aqi25", "Observed AQI")[6] = 310.0       # 10 Dec 21:00 arrives late
+        series(obj, "aqiCombined", "SAFAR/SAMEER AQI")[3] = 240.0
+        A.run("aqi", self.d, with_payload(AQI_PAGE, obj), at("2027-01-01 09:20"))
+        r = {x["datetime"]: x for x in rows(self.d, A.AQI_FILE)}
+        self.assertEqual(r["2026-12-10 21:00"]["aqi_pm25_observed"], "310.0")
+        self.assertEqual(r["2026-12-07 11:00"]["aqi_combined_safar_sameer"], "240.0")
+        self.assertIn("2026-12-14 17:00", r)                  # passed hour with a value now added
+        rev = rows(self.d, A.revisions_file("aqi"))
+        self.assertEqual([(x["dataset"], x["key"], x["field"], x["old_value"], x["new_value"]) for x in rev],
+                         [("hourly_aqi", "2026-12-07 11:00", "aqi_combined_safar_sameer", "232.40678", "240.0")])
+
+    def test_missing_combined_chart_is_an_error(self):
+        broken = AQI_PAGE.replace('"aqiCombined"', '"aqiOther"')
+        self.assertFalse(A.run("aqi", self.d, broken, at("2026-12-11 15:00")))
+        self.assertIn("aqiCombined", rows(self.d, A.log_file("aqi"))[-1]["message"])
+        self.assertEqual(rows(self.d, A.AQI_FILE), [])

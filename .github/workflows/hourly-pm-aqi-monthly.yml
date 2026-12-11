@@ -1,4 +1,4 @@
-name: Scrape hourly PM2.5 and PM10 (monthly)
+name: Scrape hourly PM and AQI (monthly)
 
 on:
   schedule:
@@ -27,10 +27,15 @@ jobs:
       - name: Test update rules
         run: python -m unittest discover -s tests
 
-      - name: Scrape
+      - name: Scrape hourly PM2.5 and PM10
         id: scrape
         continue-on-error: true
         run: python analysis_scraper.py hourly
+
+      - name: Scrape hourly AQI
+        id: scrape_aqi
+        continue-on-error: true
+        run: python analysis_scraper.py aqi
 
       - name: Commit data
         run: |
@@ -54,7 +59,7 @@ jobs:
           fi
 
       - name: Fail the run if scraping failed
-        if: steps.scrape.outcome == 'failure'
+        if: steps.scrape.outcome == 'failure' || steps.scrape_aqi.outcome == 'failure'
         run: |
-          echo "Scrape failed. See the last row of data/analysis/scrape_log_hourly.csv for the reason."
+          echo "Scrape failed. See the last row of data/analysis/scrape_log_hourly.csv or scrape_log_aqi.csv for the reason."
           exit 1

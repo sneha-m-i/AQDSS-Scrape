@@ -7,6 +7,7 @@ Scrapers for **AIRWISE-Delhi**, the air quality warning and decision support sys
 | [DSS](https://ews.tropmet.res.in/dss/index.php) | Stubble burning share and 4-day source contribution forecast | `scraper.py` | Daily, 9:00 am and 7:00 pm | `data/` |
 | [Analysis](https://ews.tropmet.res.in/analysis.php), SA tab | Real-time Source Apportionment of PM2.5 (RTSA) | `analysis_scraper.py rtsa` | Daily, 9:10 am | `data/analysis/` |
 | [Analysis](https://ews.tropmet.res.in/analysis.php), Hourly verification tab | Hourly PM2.5 and PM10: Observation, IITM WRF-Chem 2 km, IITM WRF-Chem 10 km | `analysis_scraper.py hourly` | Monthly, 1st at 9:20 am | `data/analysis/` |
+| [Analysis](https://ews.tropmet.res.in/analysis.php), AQI tab | Hourly AQI for PM2.5 and PM10 (Observed, IITM WRF-Chem 2 km and 10 km, SAFAR/SAMEER) and Combined Delhi AQI | `analysis_scraper.py aqi` | Monthly, with hourly PM | `data/analysis/` |
 
 GitHub may start scheduled runs a few minutes late.
 
@@ -128,17 +129,36 @@ The *Hourly verification* tab of <https://ews.tropmet.res.in/analysis.php>. The 
 
 Blank means the site had no value for that hour.
 
+# 4. Analysis page: hourly AQI
+
+The *AQI* tab of <https://ews.tropmet.res.in/analysis.php>. It is drawn from the same hourly data object and rolling window as section 3, and runs in the same monthly workflow, with the **same update rules**.
+
+The tab has three charts: *AQI, PM2.5*, *AQI, PM10* and *Combined Delhi AQI*.
+
+### `hourly_aqi.csv`, one row per hour
+| Column | Description |
+|---|---|
+| `datetime` | Hour as labelled on the site (YYYY-MM-DD HH:MM). The site does not state the time zone |
+| `aqi_pm25_observed` | *AQI, PM2.5* chart: Observed AQI |
+| `aqi_pm25_wrf_chem_2km`, `aqi_pm25_wrf_chem_10km` | *AQI, PM2.5* chart: IITM WRF-Chem 2 km and 10 km |
+| `aqi_pm25_safar_sameer` | *AQI, PM2.5* chart: SAFAR/SAMEER AQI |
+| `aqi_pm10_observed`, `aqi_pm10_wrf_chem_2km`, `aqi_pm10_wrf_chem_10km`, `aqi_pm10_safar_sameer` | The same four series from the *AQI, PM10* chart |
+| `aqi_combined_safar_sameer` | *Combined Delhi AQI* chart: SAFAR/SAMEER AQI |
+| `first_scraped_at`, `updated_at` | When the row was first saved and last changed (IST) |
+
+Values are AQI (no unit), copied as published. The SAFAR/SAMEER series differ between the three charts; the site does not explain how each is derived. On 11 Dec 2026, Observed AQI ended at 10 Dec 20:00, 12 hours before the latest PM observation.
+
 ## Log files in `data/analysis/`
-Each dataset has its own logs (`_rtsa` or `_hourly` in the file name), so the two workflows never edit the same file.
-- `revisions_log_rtsa.csv`, `revisions_log_hourly.csv`: every value overwritten or removed: `detected_at`, `dataset`, `key` (date or hour), `field`, `old_value`, `new_value`.
-- `scrape_log_rtsa.csv`, `scrape_log_hourly.csv`: one row per run: `run_at`, `dataset`, `status`, `latest_key`, `rows_added`, `values_filled`, `values_revised`, `rows_removed`, `message`.
+Each dataset has its own logs (`_rtsa`, `_hourly` or `_aqi` in the file name), so different runs never edit the same file.
+- `revisions_log_rtsa.csv`, `revisions_log_hourly.csv`, `revisions_log_aqi.csv`: every value overwritten or removed: `detected_at`, `dataset`, `key` (date or hour), `field`, `old_value`, `new_value`.
+- `scrape_log_rtsa.csv`, `scrape_log_hourly.csv`, `scrape_log_aqi.csv`: one row per run: `run_at`, `dataset`, `status`, `latest_key`, `rows_added`, `values_filled`, `values_revised`, `rows_removed`, `message`.
 - `raw/`: gzipped copy of the page or feed each time new data appears.
 
 ## Checks before saving
 The run stops, keeps the existing data and logs an `error` if:
 - the page or feed cannot be downloaded after 3 tries
 - RTSA: the feed is not valid JSON, has no dates, lists a source or date twice, or any date's shares do not add up to 100% (±1)
-- Hourly: the `payload` object is missing, a pollutant chart or one of the three series is missing, or the number of values does not match the number of hours
+- Hourly PM and AQI: the `payload` object is missing, a chart or any of the expected series is missing, or the number of values does not match the number of hours
 
 # Running it yourself
 Uses only the Python standard library (3.9 or later).
@@ -146,6 +166,7 @@ Uses only the Python standard library (3.9 or later).
 python scraper.py                      # DSS page, updates data/
 python analysis_scraper.py rtsa        # RTSA, updates data/analysis/
 python analysis_scraper.py hourly      # hourly PM, updates data/analysis/
+python analysis_scraper.py aqi         # hourly AQI, updates data/analysis/
 python -m unittest discover -s tests   # test the update rules
 ```
 To run a workflow outside its schedule, open **Actions**, pick the workflow, then **Run workflow**.
