@@ -1,9 +1,16 @@
 # AQDSS-Scrape
 
-Twice-daily scraper for the **AIRWISE-Delhi Decision Support System** run by IITM Pune:
-<https://ews.tropmet.res.in/dss/index.php>
+Scrapers for **AIRWISE-Delhi**, the air quality warning and decision support system run by IITM Pune. GitHub Actions runs them on a schedule and commits new data to `data/`.
 
-A GitHub Actions workflow runs `scraper.py` at **9:00 am and 7:00 pm IST** every day and commits any new data to `data/`.
+| Page | Data | Script | Schedule (IST) | Saved in |
+|---|---|---|---|---|
+| [DSS](https://ews.tropmet.res.in/dss/index.php) | Stubble burning share and 4-day source contribution forecast | `scraper.py` | Daily, 9:00 am and 7:00 pm | `data/` |
+| [Analysis](https://ews.tropmet.res.in/analysis.php), SA tab | Real-time Source Apportionment of PM2.5 (RTSA) | `analysis_scraper.py rtsa` | Daily, 9:10 am | `data/analysis/` |
+| [Analysis](https://ews.tropmet.res.in/analysis.php), Hourly verification tab | Hourly PM2.5 and PM10: Observation, IITM WRF-Chem 2 km, IITM WRF-Chem 10 km | `analysis_scraper.py hourly` | Monthly, 1st at 9:20 am | `data/analysis/` |
+
+GitHub may start scheduled runs a few minutes late.
+
+# 1. DSS page
 
 ## What is collected
 
@@ -70,15 +77,77 @@ The run stops, keeps the existing data and logs an `error` if:
 
 A failed run shows as failed in the Actions tab, and GitHub emails the account that owns the workflow.
 
-## Running it yourself
-Uses only the Python standard library (3.9 or later).
-```
-python scraper.py                      # scrape and update data/
-python -m unittest discover -s tests   # test the update rules
-```
-To run the workflow outside the schedule, open **Actions > Scrape AIRWISE DSS > Run workflow**.
-
 ## Notes
 - Values are copied as published. Source shares use a 2021 emissions inventory, and the stubble burning estimate depends on VIIRS fire counts from the previous evening, as the site notes. See the DSS page for its methods and disclaimers.
 - On the site, the stubble burning series has no data for 12 to 22 Nov 2026.
-- GitHub turns off scheduled workflows in a public repo that has had no activity for 60 days. The data commits count as activity, but long stretches with no new data could trigger this.
+
+# 2. Analysis page: RTSA (SA tab)
+
+Real-time Source Apportionment of PM2.5 for Delhi, read from the feed behind the SA tab: <https://ews.tropmet.res.in/analysis.php?rtsa_json=1>. The site marks it *Experimental Mode, Preliminary results*.
+
+## Update rules
+- Every run reads every date the feed offers. The first run (11 Dec 2026) saved all 59 dates, 13 Oct to 10 Dec 2026.
+- New dates are added.
+- For a date already saved, any changed share, standard deviation or day total replaces the saved value. A source the site no longer lists for that date is removed. Every change goes to `revisions_log.csv`.
+
+## Files in `data/analysis/`
+
+### `rtsa_source_share.csv`, one row per date and source
+| Column | Description |
+|---|---|
+| `date` | Date (YYYY-MM-DD) |
+| `source_name` | Source as named on the site |
+| `share_pct` | Share of PM2.5, %. The shares for one date add up to 100 |
+| `sd_pct` | Standard deviation of the share, % (blank where the site gives none; the site gives none before 5 Nov 2026) |
+| `day_total_as_reported` | The feed's `total` for that date, repeated on each row. The site does not show or label it; values are consistent with daily PM2.5 in µg/m³, but this is not confirmed |
+| `first_scraped_at`, `updated_at` | When the row was first saved and last changed (IST) |
+
+The site lists only the sources found on each date, so the set of sources changes from day to day (8 to 12 per date). A source missing on a date is **not listed**, rather than zero. Some names also change over time; from 8 Dec 2026 the site reports a combined *Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood)* in place of separate biomass categories.
+
+### `rtsa_secondary_inorganic.csv`, one row per date and component
+Breakdown of the *Secondary Inorganic* share into Sulphate, Nitrate and Ammonia (`date`, `component`, `share_pct`, `sd_pct`, `first_scraped_at`, `updated_at`). The three components add up to that date's Secondary Inorganic share, so do not add them to the source table. The site gives no breakdown for the earliest dates.
+
+# 3. Analysis page: hourly PM2.5 and PM10
+
+The *Hourly verification* tab of <https://ews.tropmet.res.in/analysis.php>. The page holds a rolling window of about two months (11 Oct to 14 Dec 2026 on 11 Dec), with model forecasts a few days ahead of the latest observation. A monthly run therefore leaves no gaps.
+
+## Update rules
+- Only hours up to the run time are saved. Later hours are model forecasts and are saved once they have passed. The site does not state a time zone, so the run time is compared in UTC, which can leave out up to 5.5 hours that the next run picks up.
+- A value that appears for an empty cell fills it (for example, a late observation).
+- A value that differs from the saved one replaces it, and the old value goes to `revisions_log.csv`.
+- A value missing from the page never erases a saved one, and hours that drop out of the page's window stay in the file.
+- Hours with no value at all are not saved.
+
+### `hourly_pm.csv`, one row per hour
+| Column | Description |
+|---|---|
+| `datetime` | Hour as labelled on the site (YYYY-MM-DD HH:MM). The site does not state the time zone |
+| `pm25_observation`, `pm25_wrf_chem_2km`, `pm25_wrf_chem_10km` | PM2.5, µg/m³: observation, IITM WRF-Chem 2 km, IITM WRF-Chem 10 km |
+| `pm10_observation`, `pm10_wrf_chem_2km`, `pm10_wrf_chem_10km` | PM10, µg/m³, same three series |
+| `first_scraped_at`, `updated_at` | When the row was first saved and last changed (IST) |
+
+Blank means the site had no value for that hour.
+
+## Shared files in `data/analysis/`
+- `revisions_log.csv`: every value overwritten or removed: `detected_at`, `dataset`, `key` (date or hour), `field`, `old_value`, `new_value`.
+- `scrape_log.csv`: one row per run: `run_at`, `dataset` (`rtsa` or `hourly`), `status`, `latest_key`, `rows_added`, `values_filled`, `values_revised`, `rows_removed`, `message`.
+- `raw/`: gzipped copy of the page or feed each time new data appears.
+
+## Checks before saving
+The run stops, keeps the existing data and logs an `error` if:
+- the page or feed cannot be downloaded after 3 tries
+- RTSA: the feed is not valid JSON, has no dates, lists a source or date twice, or any date's shares do not add up to 100% (±1)
+- Hourly: the `payload` object is missing, a pollutant chart or one of the three series is missing, or the number of values does not match the number of hours
+
+# Running it yourself
+Uses only the Python standard library (3.9 or later).
+```
+python scraper.py                      # DSS page, updates data/
+python analysis_scraper.py rtsa        # RTSA, updates data/analysis/
+python analysis_scraper.py hourly      # hourly PM, updates data/analysis/
+python -m unittest discover -s tests   # test the update rules
+```
+To run a workflow outside its schedule, open **Actions**, pick the workflow, then **Run workflow**.
+
+# Notes
+- GitHub turns off scheduled workflows in a public repo that has had no activity for 60 days. The daily data commits count as activity, but long stretches with no new data could trigger this.

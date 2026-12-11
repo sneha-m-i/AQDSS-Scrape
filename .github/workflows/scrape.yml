@@ -43,8 +43,10 @@ jobs:
             echo "Nothing to commit"
           else
             git commit -m "Data update $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
-            git pull --rebase
-            git push
+            for i in 1 2 3; do
+              git pull --rebase && git push && break
+              sleep 15
+            done
           fi
 
       - name: Fail the run if scraping failed

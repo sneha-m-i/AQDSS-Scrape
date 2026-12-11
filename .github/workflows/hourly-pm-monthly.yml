@@ -1,0 +1,54 @@
+name: Scrape hourly PM2.5 and PM10 (monthly)
+
+on:
+  schedule:
+    # 03:50 UTC on the 1st of each month = 9:20 am IST.
+    - cron: "50 3 1 * *"
+  workflow_dispatch: {}   # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scrape-hourly
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Test update rules
+        run: python -m unittest discover -s tests
+
+      - name: Scrape
+        id: scrape
+        continue-on-error: true
+        run: python analysis_scraper.py hourly
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Data update $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+            for i in 1 2 3; do
+              git pull --rebase && git push && break
+              sleep 15
+            done
+          fi
+
+      - name: Fail the run if scraping failed
+        if: steps.scrape.outcome == 'failure'
+        run: |
+          echo "Scrape failed. See the last row of data/analysis/scrape_log.csv for the reason."
+          exit 1
