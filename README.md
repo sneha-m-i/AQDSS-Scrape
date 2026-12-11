@@ -81,4 +81,4 @@ To run the workflow outside the schedule, open **Actions > Scrape AIRWISE DSS > 
 ## Notes
 - Values are copied as published. Source shares use a 2021 emissions inventory, and the stubble burning estimate depends on VIIRS fire counts from the previous evening, as the site notes. See the DSS page for its methods and disclaimers.
 - On the site, the stubble burning series has no data for 12 to 22 Nov 2026.
-- GitHub turns off scheduled workflows in a repo that has had no activity for 60 days. The data commits count as activity, but long stretches with no new data could trigger this.
+- GitHub turns off scheduled workflows in a public repo that has had no activity for 60 days. The data commits count as activity, but long stretches with no new data could trigger this.
