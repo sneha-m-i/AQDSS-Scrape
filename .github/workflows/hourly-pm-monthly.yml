@@ -41,14 +41,20 @@ jobs:
             echo "Nothing to commit"
           else
             git commit -m "Data update $(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+            pushed=no
             for i in 1 2 3; do
-              git pull --rebase && git push && break
+              if git pull --rebase && git push; then pushed=yes; break; fi
+              git rebase --abort 2>/dev/null || true
               sleep 15
             done
+            if [ "$pushed" != yes ]; then
+              echo "Could not push the new data to the repository."
+              exit 1
+            fi
           fi
 
       - name: Fail the run if scraping failed
         if: steps.scrape.outcome == 'failure'
         run: |
-          echo "Scrape failed. See the last row of data/analysis/scrape_log.csv for the reason."
+          echo "Scrape failed. See the last row of data/analysis/scrape_log_hourly.csv for the reason."
           exit 1

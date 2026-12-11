@@ -89,10 +89,10 @@ class Hourly(unittest.TestCase):
         self.assertEqual(r["2026-10-11 15:00"]["pm10_observation"], "133.28")
         self.assertIn("2026-12-11 10:00", r)                  # passed hour now added
         self.assertNotIn("2026-12-14 15:00", r)               # all empty, skipped
-        rev = rows(self.d, A.REVISIONS_FILE)
+        rev = rows(self.d, A.revisions_file("hourly"))
         self.assertEqual([(x["key"], x["field"], x["old_value"], x["new_value"]) for x in rev],
                          [("2026-12-11 06:00", "pm25_wrf_chem_2km", "66.83", "70.0")])
-        log = rows(self.d, A.LOG_FILE)[-1]
+        log = rows(self.d, A.log_file("hourly"))[-1]
         self.assertEqual((log["rows_added"], log["values_filled"], log["values_revised"]),
                          ("1", "1", "1"))
 
@@ -101,7 +101,7 @@ class Hourly(unittest.TestCase):
         before = rows(self.d, A.HOURLY_FILE)
         A.run("hourly", self.d, PAGE, at("2026-12-11 14:45"))
         self.assertEqual(before, rows(self.d, A.HOURLY_FILE))
-        self.assertEqual(rows(self.d, A.LOG_FILE)[-1]["message"], "no change")
+        self.assertEqual(rows(self.d, A.log_file("hourly"))[-1]["message"], "no change")
 
     def test_hours_outside_window_are_kept(self):
         A.run("hourly", self.d, PAGE, at("2026-12-11 14:40"))
@@ -118,12 +118,12 @@ class Hourly(unittest.TestCase):
     def test_missing_series_is_an_error(self):
         broken = PAGE.replace('"label":"IITM_WRF_CHEM_10km","data":[124.33', '"label":"X","data":[124.33')
         self.assertFalse(A.run("hourly", self.d, broken, at("2026-12-11 14:40")))
-        self.assertIn("IITM_WRF_CHEM_10km", rows(self.d, A.LOG_FILE)[-1]["message"])
+        self.assertIn("IITM_WRF_CHEM_10km", rows(self.d, A.log_file("hourly"))[-1]["message"])
         self.assertEqual(rows(self.d, A.HOURLY_FILE), [])
 
     def test_no_payload_is_an_error(self):
         self.assertFalse(A.run("hourly", self.d, "<html>maintenance</html>", at("2026-12-11 14:40")))
-        self.assertIn("not found", rows(self.d, A.LOG_FILE)[-1]["message"])
+        self.assertIn("not found", rows(self.d, A.log_file("hourly"))[-1]["message"])
 
 
 class Rtsa(unittest.TestCase):
@@ -169,13 +169,13 @@ class Rtsa(unittest.TestCase):
         main = rows(self.d, A.RTSA_FILE)
         self.assertEqual(len(main), 39 + 8 - 1)
         self.assertFalse(any(r["date"] == "2026-12-09" and r["source_name"] == "Industrial" for r in main))
-        rev = rows(self.d, A.REVISIONS_FILE)
+        rev = rows(self.d, A.revisions_file("rtsa"))
         self.assertEqual(sorted((r["key"], r["field"], r["old_value"], r["new_value"]) for r in rev),
                          [("2026-12-09", "Industrial | share_pct", "0.79", "removed"),
                           ("2026-12-09", "Vehicles | share_pct", "18.82", "19.61"),
                           ("2026-12-10", "Industrial | share_pct", "1.79", "1.55"),
                           ("2026-12-10", "Vehicles | share_pct", "24.76", "25.0")])
-        log = rows(self.d, A.LOG_FILE)[-1]
+        log = rows(self.d, A.log_file("rtsa"))[-1]
         self.assertEqual((log["rows_added"], log["values_revised"], log["rows_removed"], log["latest_key"]),
                          ("11", "3", "1", "2026-12-11"))
         # untouched rows keep their original timestamps
@@ -187,7 +187,7 @@ class Rtsa(unittest.TestCase):
         before = rows(self.d, A.RTSA_FILE)
         A.run("rtsa", self.d, FEED, at("2026-12-12 09:10"))
         self.assertEqual(before, rows(self.d, A.RTSA_FILE))
-        self.assertEqual(rows(self.d, A.LOG_FILE)[-1]["message"], "no change")
+        self.assertEqual(rows(self.d, A.log_file("rtsa"))[-1]["message"], "no change")
         self.assertEqual(len(os.listdir(os.path.join(self.d, A.RAW_DIR))), 1)
 
     def test_shares_not_adding_to_100_is_an_error(self):
@@ -196,11 +196,11 @@ class Rtsa(unittest.TestCase):
         broken = FEED.replace('"y":24.76', '"y":54.76')
         self.assertFalse(A.run("rtsa", self.d, broken, at("2026-12-12 09:10")))
         self.assertEqual(before, rows(self.d, A.RTSA_FILE))
-        self.assertIn("add up to", rows(self.d, A.LOG_FILE)[-1]["message"])
+        self.assertIn("add up to", rows(self.d, A.log_file("rtsa"))[-1]["message"])
 
     def test_not_json_is_an_error(self):
         self.assertFalse(A.run("rtsa", self.d, "<html>error</html>", at("2026-12-11 09:10")))
-        self.assertIn("not valid JSON", rows(self.d, A.LOG_FILE)[-1]["message"])
+        self.assertIn("not valid JSON", rows(self.d, A.log_file("rtsa"))[-1]["message"])
 
 
 if __name__ == "__main__":

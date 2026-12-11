@@ -88,7 +88,7 @@ Real-time Source Apportionment of PM2.5 for Delhi, read from the feed behind the
 ## Update rules
 - Every run reads every date the feed offers. The first run (11 Dec 2026) saved all 59 dates, 13 Oct to 10 Dec 2026.
 - New dates are added.
-- For a date already saved, any changed share, standard deviation or day total replaces the saved value. A source the site no longer lists for that date is removed. Every change goes to `revisions_log.csv`.
+- For a date already saved, any changed share, standard deviation or day total replaces the saved value. A source the site no longer lists for that date is removed. Every change goes to `revisions_log_rtsa.csv`.
 
 ## Files in `data/analysis/`
 
@@ -114,7 +114,7 @@ The *Hourly verification* tab of <https://ews.tropmet.res.in/analysis.php>. The 
 ## Update rules
 - Only hours up to the run time are saved. Later hours are model forecasts and are saved once they have passed. The site does not state a time zone, so the run time is compared in UTC, which can leave out up to 5.5 hours that the next run picks up.
 - A value that appears for an empty cell fills it (for example, a late observation).
-- A value that differs from the saved one replaces it, and the old value goes to `revisions_log.csv`.
+- A value that differs from the saved one replaces it, and the old value goes to `revisions_log_hourly.csv`.
 - A value missing from the page never erases a saved one, and hours that drop out of the page's window stay in the file.
 - Hours with no value at all are not saved.
 
@@ -128,9 +128,10 @@ The *Hourly verification* tab of <https://ews.tropmet.res.in/analysis.php>. The 
 
 Blank means the site had no value for that hour.
 
-## Shared files in `data/analysis/`
-- `revisions_log.csv`: every value overwritten or removed: `detected_at`, `dataset`, `key` (date or hour), `field`, `old_value`, `new_value`.
-- `scrape_log.csv`: one row per run: `run_at`, `dataset` (`rtsa` or `hourly`), `status`, `latest_key`, `rows_added`, `values_filled`, `values_revised`, `rows_removed`, `message`.
+## Log files in `data/analysis/`
+Each dataset has its own logs (`_rtsa` or `_hourly` in the file name), so the two workflows never edit the same file.
+- `revisions_log_rtsa.csv`, `revisions_log_hourly.csv`: every value overwritten or removed: `detected_at`, `dataset`, `key` (date or hour), `field`, `old_value`, `new_value`.
+- `scrape_log_rtsa.csv`, `scrape_log_hourly.csv`: one row per run: `run_at`, `dataset`, `status`, `latest_key`, `rows_added`, `values_filled`, `values_revised`, `rows_removed`, `message`.
 - `raw/`: gzipped copy of the page or feed each time new data appears.
 
 ## Checks before saving

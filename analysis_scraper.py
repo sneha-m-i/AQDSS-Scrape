@@ -25,7 +25,7 @@ Update rules
   rtsa    New dates are added. For a date already saved, any changed share,
           standard deviation or day total replaces the saved one; a source the
           site no longer lists for that date is removed. Every change goes to
-          revisions_log.csv.
+          revisions_log_<dataset>.csv.
 
 Only the Python standard library is used.
 Usage:  python analysis_scraper.py hourly
@@ -50,8 +50,16 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "ana
 HOURLY_FILE = "hourly_pm.csv"
 RTSA_FILE = "rtsa_source_share.csv"
 RTSA_SUB_FILE = "rtsa_secondary_inorganic.csv"
-REVISIONS_FILE = "revisions_log.csv"
-LOG_FILE = "scrape_log.csv"
+
+
+def revisions_file(dataset):
+    """Each dataset keeps its own logs so the two workflows never edit the same file."""
+    return f"revisions_log_{dataset}.csv"
+
+
+def log_file(dataset):
+    return f"scrape_log_{dataset}.csv"
+
 RAW_DIR = "raw"
 
 SERIES = {"Observation": "observation",
@@ -282,7 +290,7 @@ def run(dataset, data_dir=DATA_DIR, text=None, now=None):
         else:
             raise ScrapeError(f"Unknown dataset {dataset!r}")
         if revisions:
-            append_csv(os.path.join(data_dir, REVISIONS_FILE), REVISION_COLS, revisions)
+            append_csv(os.path.join(data_dir, revisions_file(dataset)), REVISION_COLS, revisions)
         changed_any = any(counts[k] for k in ("rows_added", "values_filled",
                                               "values_revised", "rows_removed"))
         if changed_any:
@@ -293,7 +301,7 @@ def run(dataset, data_dir=DATA_DIR, text=None, now=None):
     except Exception as e:
         log.update({"status": "error", "message": f"{type(e).__name__}: {e}"})
         ok = False
-    append_csv(os.path.join(data_dir, LOG_FILE), LOG_COLS, [log])
+    append_csv(os.path.join(data_dir, log_file(dataset)), LOG_COLS, [log])
     print(json.dumps(log, indent=2))
     return ok
 
