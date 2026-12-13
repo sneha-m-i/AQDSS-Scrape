@@ -29,3 +29,31 @@ detected_at,dataset,key,field,old_value,new_value
 2026-12-13 00:22 IST,rtsa_secondary_inorganic,2026-12-10,Nitrate | sd_pct,1.62,2.06
 2026-12-13 00:22 IST,rtsa_secondary_inorganic,2026-12-10,Ammonia | share_pct,4.87,5.47
 2026-12-13 00:22 IST,rtsa_secondary_inorganic,2026-12-10,Ammonia | sd_pct,0.64,1.22
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Vehicles | share_pct,25.0,16.72
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Vehicles | sd_pct,9.46,13.03
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Vehicles | day_total_as_reported,107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Industrial | share_pct,1.19,3.72
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Industrial | sd_pct,0.65,1.63
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Industrial | day_total_as_reported,107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Secondary Inorganic | share_pct,22.41,24.76
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Secondary Inorganic | sd_pct,10.52,12.76
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Secondary Inorganic | day_total_as_reported,107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Secondary Organic | share_pct,14.43,19.75
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Secondary Organic | sd_pct,5.22,6.05
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Secondary Organic | day_total_as_reported,107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Waste Burning (Municipal/plastic-rubber containing /e-waste) | share_pct,15.39,10.19
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Waste Burning (Municipal/plastic-rubber containing /e-waste) | sd_pct,6.29,9.32
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Waste Burning (Municipal/plastic-rubber containing /e-waste) | day_total_as_reported,107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Mix Combustion | share_pct,9.66,8.55
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Mix Combustion | sd_pct,5.53,6.34
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Mix Combustion | day_total_as_reported,107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood) | share_pct",10.52,13.91
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood) | sd_pct",6.84,20.57
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood) | day_total_as_reported",107.1,71.9
+2026-12-13 23:51 IST,rtsa_source_share,2026-12-12,Road Dust/Soil/Mineral | share_pct,1.4,removed
+2026-12-13 23:51 IST,rtsa_secondary_inorganic,2026-12-12,Sulphate | share_pct,6.96,8.79
+2026-12-13 23:51 IST,rtsa_secondary_inorganic,2026-12-12,Sulphate | sd_pct,2.76,5.11
+2026-12-13 23:51 IST,rtsa_secondary_inorganic,2026-12-12,Nitrate | share_pct,8.23,9.35
+2026-12-13 23:51 IST,rtsa_secondary_inorganic,2026-12-12,Nitrate | sd_pct,5.01,4.65
+2026-12-13 23:51 IST,rtsa_secondary_inorganic,2026-12-12,Ammonia | share_pct,7.22,7.7
+2026-12-13 23:51 IST,rtsa_secondary_inorganic,2026-12-12,Ammonia | sd_pct,3.2,3.38
