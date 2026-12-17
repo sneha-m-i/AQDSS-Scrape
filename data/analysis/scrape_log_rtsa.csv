@@ -5,3 +5,4 @@ run_at,dataset,status,latest_key,rows_added,values_filled,values_revised,rows_re
 2026-12-15 01:28 IST,rtsa,ok,2026-12-13,0,0,0,0,no change
 2026-12-16 05:14 IST,rtsa,ok,2026-12-15,23,0,10,2,new data
 2026-12-16 20:17 IST,rtsa,ok,2026-12-16,12,0,10,1,new data
+2026-12-17 15:57 IST,rtsa,ok,2026-12-16,0,0,0,0,no change
