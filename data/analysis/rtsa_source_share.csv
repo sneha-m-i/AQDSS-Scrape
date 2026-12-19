@@ -663,11 +663,27 @@ date,source_name,share_pct,sd_pct,day_total_as_reported,first_scraped_at,updated
 2026-12-15,Mix Combustion,5.13,2.7,104.7,2026-12-16 05:14 IST,2026-12-16 20:17 IST
 2026-12-15,Mineral dust/ash,1.68,2.09,104.7,2026-12-16 20:17 IST,2026-12-16 20:17 IST
 2026-12-15,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood)",16.82,21.75,104.7,2026-12-16 05:14 IST,2026-12-16 20:17 IST
-2026-12-16,Vehicles,26.23,8.54,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,Industrial,1.85,1.26,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,Secondary Inorganic,12.99,2.77,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,Secondary Organic,12.47,2.91,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,Waste Burning (Municipal/plastic-rubber containing /e-waste),14.98,9.48,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,Mix Combustion,2.43,1.21,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,Mineral dust/ash,1.66,1.05,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
-2026-12-16,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood)",27.39,27.74,138.4,2026-12-16 20:17 IST,2026-12-16 20:17 IST
+2026-12-16,Vehicles,26.82,14.02,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-16,Industrial,1.95,1.16,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-16,Secondary Inorganic,16.85,6.08,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-16,Secondary Organic,25.64,19.39,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-16,Waste Burning (Municipal/plastic-rubber containing /e-waste),10.85,6.37,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-16,Road Dust/Soil/Mineral,0.67,0.5,150.9,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-16,Mix Combustion,2.36,2.55,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-16,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood)",14.85,28.29,150.9,2026-12-16 20:17 IST,2026-12-19 15:06 IST
+2026-12-17,Vehicles,22.39,12.9,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,Industrial,2.35,2.27,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,Secondary Inorganic,20.77,3.85,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,Secondary Organic,27.05,8.52,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,Waste Burning (Municipal/plastic-rubber containing /e-waste),9.02,4.44,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,Road Dust/Soil/Mineral,0.42,0.4,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,Mix Combustion,3.88,1.36,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-17,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood)",14.14,5.55,170.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Vehicles,13.93,4.59,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Industrial,2.12,1.77,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Secondary Inorganic,26.96,2.02,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Secondary Organic,25.04,2.19,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Waste Burning (Municipal/plastic-rubber containing /e-waste),13.61,5.92,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Road Dust/Soil/Mineral,0.17,0.18,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,Mix Combustion,5.44,1.54,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
+2026-12-18,"Biomass burning (Stubble burning, Domestic solid biofuel/dunk-cake/wood)",12.73,4.04,131.8,2026-12-19 15:06 IST,2026-12-19 15:06 IST
